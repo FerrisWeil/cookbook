@@ -29,6 +29,9 @@ cleanup() {
 }
 trap cleanup INT TERM EXIT
 
+echo "Building @cookbook/shared..."
+pnpm --filter @cookbook/shared build
+
 if [[ -n "${DATABASE_URL:-}" && -n "${MIGRATOR_DATABASE_URL:-}" ]]; then
   echo "Starting @cookbook/api (Postgres) and @cookbook/web (Vite HMR)..."
   pnpm --filter @cookbook/api exec tsx watch src/index.ts &
