@@ -7,7 +7,7 @@ COMPOSE ?= docker compose
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-dev: ## Run API/MCP (watch) and web (Vite HMR) natively against DATABASE_URL
+dev: ## Run API/MCP (watch, PGlite default) and web (Vite HMR) with zero setup
 	bash scripts/dev.sh
 
 start: ## Start full local stack (web, API, Postgres, MCP)
