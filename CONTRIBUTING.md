@@ -13,6 +13,10 @@ Hard rules from Taylor (2026-10-25). They apply to every agent working in this r
 
 In-repo skills link to this file. They do not copy it.
 
+## Git
+
+Before starting work on `master` or branching from `master`, always fetch and pull the latest `origin/master` (`git fetch origin && git pull --ff-only origin master`). Never base new work on a stale local `master`.
+
 ## Work types
 
 Confirmed by Taylor, 2026-10-26, in agent chat. This section is the source of truth. Each pull request declares its type. Do not merge without Taylor.

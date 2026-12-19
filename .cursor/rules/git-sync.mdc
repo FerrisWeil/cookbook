@@ -1,0 +1,13 @@
+---
+description: Always pull latest origin/master before starting work on or branching from master.
+alwaysApply: true
+---
+
+Before starting work on `master` or branching a new worktree/branch from `master`, always fetch and pull the latest `origin/master` first:
+
+```bash
+git fetch origin
+git pull --ff-only origin master
+```
+
+Never base new work on a stale local `master`. If `origin/master` has diverged, stop and tell Taylor before proceeding.
