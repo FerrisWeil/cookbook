@@ -5,13 +5,11 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { MESSAGES, type CookingSession } from "@cookbook/shared";
 import { verifies } from "@cookbook/test";
 
-import { listen as listenApi } from "../../api/src/http.ts";
-import { createMemoryRecipeStore } from "../../api/src/recipes/index.ts";
-import { createMemorySessionStore } from "../../api/src/sessions/index.ts";
-import { listen as listenMcp } from "../src/http.ts";
-import { TEST_API_TOKEN, TEST_TOKEN, testConfig } from "./helpers.ts";
-
-const WEB_TOKEN = "test-api-web-token-xx";
+import { listenMcp } from "../src/mcp/http.ts";
+import { createDirectCookbookApi } from "../src/mcp/service.ts";
+import { createMemoryRecipeStore } from "../src/recipes/index.ts";
+import { createMemorySessionStore } from "../src/sessions/index.ts";
+import { TEST_TOKEN, testMcpConfig } from "./mcp-helpers.ts";
 
 function toolText(result: { content?: unknown; isError?: boolean }): string {
   const content = result.content;
@@ -55,16 +53,11 @@ describe("mcp cooking session", () => {
       actor: "chef",
       ingredients: [{ line: "1 onion" }],
     });
-    const api = await listenApi("127.0.0.1", 0, {
-      getReady: async () => ({ status: "ok", database: "up", seed: true }),
-      recipes,
-      sessions: createMemorySessionStore(),
-      callerTokens: [TEST_API_TOKEN, WEB_TOKEN],
-    });
     const mcp = await listenMcp(
-      testConfig({
-        apiBaseUrl: api.url,
-        apiAuthToken: TEST_API_TOKEN,
+      testMcpConfig(),
+      createDirectCookbookApi({
+        recipes,
+        sessions: createMemorySessionStore(),
       }),
     );
     baseUrl = mcp.url;
@@ -72,7 +65,6 @@ describe("mcp cooking session", () => {
       await new Promise<void>((resolve, reject) => {
         mcp.server.close((error) => (error ? reject(error) : resolve()));
       });
-      await api.close();
     };
   });
 

@@ -22,7 +22,7 @@ grep -q '/mnt/user/appdata/cookbook/tailscale-web' /tmp/cookbook-nas-config.yml
 grep -q '/mnt/user/appdata/cookbook/tailscale-mcp' /tmp/cookbook-nas-config.yml
 grep -q 'dummy-web-authkey' /tmp/cookbook-nas-config.yml
 grep -q 'dummy-mcp-authkey' /tmp/cookbook-nas-config.yml
-grep -q 'BIND_HOST: 127.0.0.1' /tmp/cookbook-nas-config.yml
+grep -q 'MCP_PORT: "8787"' /tmp/cookbook-nas-config.yml
 if grep -q 'MCP_ALLOW_DEV_TOKEN' /tmp/cookbook-nas-config.yml; then
   echo "NAS compose must not set MCP_ALLOW_DEV_TOKEN" >&2
   exit 1
@@ -173,7 +173,7 @@ fi
 
 # Same client the unit tests use. Requires `pnpm install` (CI does this).
 (
-  cd apps/mcp
+  cd apps/api
   MCP_URL=http://127.0.0.1:8787/mcp \
     MCP_SMOKE_TOKEN="${MCP_AUTH_TOKEN:-local-dev-token-not-for-nas}" \
     node --input-type=module <<'EOF'

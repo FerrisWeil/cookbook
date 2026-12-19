@@ -2,11 +2,11 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 
 import { toNodeHandler } from "@modelcontextprotocol/node";
 
-import { createHttpCookbookApi } from "./api.js";
+import type { McpConfig } from "../config.js";
 import { requestHasValidBearer } from "./auth.js";
-import type { Config } from "./config.js";
 import { hostHeaderAllowed, originHeaderAllowed } from "./host.js";
-import { createCookbookMcpHandler } from "./mcp.js";
+import { createCookbookMcpHandler } from "./server.js";
+import type { CookbookApi } from "./service.js";
 
 function headerValue(
   value: string | string[] | undefined,
@@ -40,14 +40,11 @@ function requestPath(req: IncomingMessage): string {
   }
 }
 
-export function createRequestListener(
-  config: Config,
+export function createMcpRequestListener(
+  config: McpConfig,
+  api: CookbookApi,
 ): (req: IncomingMessage, res: ServerResponse) => void {
-  const handleMcp = toNodeHandler(
-    createCookbookMcpHandler(
-      createHttpCookbookApi(config.apiBaseUrl, config.apiAuthToken),
-    ),
-  );
+  const handleMcp = toNodeHandler(createCookbookMcpHandler(api));
 
   return (req, res) => {
     const path = requestPath(req);
@@ -86,13 +83,14 @@ export function createRequestListener(
   };
 }
 
-export function createHttpServer(config: Config): Server {
-  return createServer(createRequestListener(config));
+export function createMcpHttpServer(config: McpConfig, api: CookbookApi): Server {
+  return createServer(createMcpRequestListener(config, api));
 }
 
-export async function listen(
-  config: Config,
-  server: Server = createHttpServer(config),
+export async function listenMcp(
+  config: McpConfig,
+  api: CookbookApi,
+  server: Server = createMcpHttpServer(config, api),
 ): Promise<{ server: Server; url: string }> {
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
@@ -104,7 +102,7 @@ export async function listen(
 
   const address = server.address();
   if (!address || typeof address === "string") {
-    throw new Error("failed to determine listen address");
+    throw new Error("failed to determine MCP listen address");
   }
 
   const host =

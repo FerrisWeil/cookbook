@@ -272,7 +272,6 @@ describe("local supply-chain files", () => {
   it("pins third-party image tags to digests", () => {
     for (const relative of [
       "docker/api.Dockerfile",
-      "docker/mcp.Dockerfile",
       "docker/web.Dockerfile",
       "docker-compose.yml",
     ]) {

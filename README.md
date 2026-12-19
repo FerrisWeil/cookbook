@@ -28,8 +28,7 @@ Stop with `make down`. Postgres state lives in the `cookbook_pg` volume.
 
 | Path | What lives here |
 | --- | --- |
-| [apps/api](apps/api/README.md) | Fastify 5 HTTP API, Postgres migrations/seed, recipes & cooking sessions |
-| [apps/mcp](apps/mcp/README.md) | Cookbook MCP server (bearer auth, recipe & session tools) |
+| [apps/api](apps/api/README.md) | Fastify 5 HTTP API (`:3000`), MCP server (`:8787`), Postgres migrations/seed, recipes & cooking sessions |
 | [apps/web](apps/web/README.md) | Vite + React PWA & Playwright search tests |
 | [packages/shared](packages/shared/README.md) | Shared TypeScript types and helpers |
 | [packages/ui](packages/ui/README.md) | Shared UI design tokens and theme |

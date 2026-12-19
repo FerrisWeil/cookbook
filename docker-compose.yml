@@ -44,6 +44,9 @@ services:
       POSTGRES_DB: cookbook
       BIND_HOST: "0.0.0.0"
       PORT: "3000"
+      MCP_PORT: "8787"
+      MCP_HOSTNAME: cookbook-mcp
+      MCP_ALLOW_DEV_TOKEN: "1"
       MIGRATIONS_DIR: /app/db/migrations
       SEED_FILE: /app/db/seed.sql
       API_AUTH_TOKEN_MCP: ${API_AUTH_TOKEN_MCP:-local-dev-api-mcp-token-not-for-nas}
@@ -55,31 +58,9 @@ services:
         condition: service_healthy
     ports:
       - "3000:3000"
-    networks:
-      - db
-      - app
-
-  mcp:
-    build:
-      context: .
-      dockerfile: docker/mcp.Dockerfile
-    extra_hosts:
-      - "api:host-gateway"
-    environment:
-      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:-local-dev-token-not-for-nas}
-      MCP_ALLOW_DEV_TOKEN: "1"
-      MCP_HOSTNAME: cookbook-mcp
-      BIND_HOST: "0.0.0.0"
-      PORT: "8787"
-      API_BASE_URL: http://api:3000
-      API_AUTH_TOKEN_MCP: ${API_AUTH_TOKEN_MCP:-local-dev-api-mcp-token-not-for-nas}
-      API_ALLOW_DEV_TOKEN: "1"
-    depends_on:
-      api:
-        condition: service_healthy
-    ports:
       - "8787:8787"
     networks:
+      - db
       - app
 
   web:

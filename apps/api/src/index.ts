@@ -1,8 +1,10 @@
 import pg from "pg";
 
-import { loadConfig } from "./config.js";
+import { loadConfig, loadMcpConfig } from "./config.js";
 import { getReadyStatus } from "./health.js";
 import { listen } from "./http.js";
+import { listenMcp } from "./mcp/http.js";
+import { createDirectCookbookApi } from "./mcp/service.js";
 import {
   applyMigrations,
   applySeed,
@@ -20,8 +22,10 @@ import { createPgSessionStore } from "./sessions/index.js";
 const { Pool } = pg;
 
 let config;
+let mcpConfig;
 try {
   config = loadConfig();
+  mcpConfig = loadMcpConfig();
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error);
   console.error(message);
@@ -86,10 +90,13 @@ async function appCheckout(): Promise<ReleasableClient> {
 }
 
 const commits = createCommitHub();
+const recipes = notifyingRecipeStore(createPgRecipeStore(appCheckout), commits);
+const sessions = notifyingSessionStore(createPgSessionStore(appCheckout), commits);
+
 const api = await listen(config.bindHost, config.port, {
   getReady: () => getReadyStatus(db),
-  recipes: notifyingRecipeStore(createPgRecipeStore(appCheckout), commits),
-  sessions: notifyingSessionStore(createPgSessionStore(appCheckout), commits),
+  recipes,
+  sessions,
   callerTokens: [config.apiAuthTokenMcp, config.apiAuthTokenWeb],
   commits,
 });
@@ -98,9 +105,21 @@ console.log(
   `cookbook-api listening on ${config.bindHost}:${config.port} (${api.url})`,
 );
 
+const mcp = await listenMcp(
+  mcpConfig,
+  createDirectCookbookApi({ recipes, sessions }),
+);
+
+console.log(
+  `cookbook-mcp listening on ${mcpConfig.bindHost}:${mcpConfig.port} (${mcp.url}/mcp)`,
+);
+
 async function shutdown(signal: string): Promise<void> {
   console.log(`received ${signal}, shutting down`);
-  await api.close();
+  await Promise.all([
+    api.close(),
+    new Promise<void>((resolve) => mcp.server.close(() => resolve())),
+  ]);
   await pool.end();
   process.exit(0);
 }

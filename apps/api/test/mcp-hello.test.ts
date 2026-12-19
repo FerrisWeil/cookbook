@@ -6,10 +6,8 @@ import {
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
 
-import { verifies } from "@cookbook/test";
-
-import { listen } from "../src/http.ts";
-import { TEST_TOKEN, testConfig } from "./helpers.ts";
+import { listenMcp } from "../src/mcp/http.ts";
+import { TEST_TOKEN, testDirectApi, testMcpConfig } from "./mcp-helpers.ts";
 
 async function connectClient(url: string): Promise<Client> {
   const client = new Client({ name: "cookbook-mcp-test", version: "0.0.0" });
@@ -29,7 +27,7 @@ describe("mcp hello over streamable HTTP", () => {
   let close: () => Promise<void> = async () => {};
 
   before(async () => {
-    const { server, url } = await listen(testConfig());
+    const { server, url } = await listenMcp(testMcpConfig(), testDirectApi());
     baseUrl = url;
     close = () =>
       new Promise((resolve, reject) => {
@@ -68,9 +66,7 @@ describe("mcp hello over streamable HTTP", () => {
     }
   });
 
-  it(
-    "calls hello",
-    verifies("142", "cf0c8fb4dd16c601", async () => {
+  it("calls hello", async () => {
     const client = await connectClient(baseUrl);
     try {
       const result = await client.callTool({ name: "hello", arguments: {} });
@@ -84,6 +80,5 @@ describe("mcp hello over streamable HTTP", () => {
     } finally {
       await client.close();
     }
-    }),
-  );
+  });
 });

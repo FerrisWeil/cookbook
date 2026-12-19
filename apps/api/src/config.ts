@@ -1,7 +1,10 @@
 const DEFAULT_PORT = 3000;
+const DEFAULT_MCP_PORT = 8787;
 const DEFAULT_BIND_HOST = "127.0.0.1";
+const DEFAULT_MCP_HOSTNAME = "cookbook-mcp";
 const REJECTED_PASSWORDS = new Set(["replace-me", "cookbook"]);
 const MIN_TOKEN_LENGTH = 16;
+const DEV_MCP_TOKEN = "local-dev-token-not-for-nas";
 const PLACEHOLDER_TOKENS = new Set([
   "replace-with-a-long-random-token",
   "replace-me",
@@ -10,6 +13,14 @@ const DEV_TOKENS = new Set([
   "local-dev-api-mcp-token-not-for-nas",
   "local-dev-api-web-token-not-for-nas",
 ]);
+
+export type McpConfig = {
+  authToken: string;
+  bindHost: string;
+  port: number;
+  hostname: string;
+  allowedHosts: string[];
+};
 
 export type Config = {
   bindHost: string;
@@ -102,6 +113,52 @@ function passwordFromEnv(
   }
   rejectKnownPassword(name, password);
   return password;
+}
+
+function parseList(value: string | undefined): string[] {
+  if (!value) {
+    return [];
+  }
+  return value
+    .split(",")
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+}
+
+export function loadMcpConfig(env: NodeJS.Dict<string> = process.env): McpConfig {
+  const authToken = env.MCP_AUTH_TOKEN?.trim();
+  if (!authToken) {
+    throw new Error(
+      "MCP_AUTH_TOKEN is required. Generate one with: openssl rand -hex 32",
+    );
+  }
+  if (PLACEHOLDER_TOKENS.has(authToken)) {
+    throw new Error(
+      "MCP_AUTH_TOKEN is a public placeholder. Generate one with: openssl rand -hex 32",
+    );
+  }
+  if (authToken === DEV_MCP_TOKEN && env.MCP_ALLOW_DEV_TOKEN?.trim() !== "1") {
+    throw new Error(
+      "MCP_AUTH_TOKEN is the local dev token. Set MCP_ALLOW_DEV_TOKEN=1 only for local compose, never on the NAS",
+    );
+  }
+  if (authToken.length < MIN_TOKEN_LENGTH) {
+    throw new Error(
+      `MCP_AUTH_TOKEN must be at least ${MIN_TOKEN_LENGTH} characters`,
+    );
+  }
+
+  const hostname = env.MCP_HOSTNAME?.trim() || DEFAULT_MCP_HOSTNAME;
+  const extraHosts = parseList(env.MCP_ALLOWED_HOSTS);
+  const mcpPort = env.MCP_PORT ? parsePort(env.MCP_PORT, "MCP_PORT") : DEFAULT_MCP_PORT;
+
+  return {
+    authToken,
+    bindHost: env.MCP_BIND_HOST?.trim() || env.BIND_HOST?.trim() || DEFAULT_BIND_HOST,
+    port: mcpPort,
+    hostname,
+    allowedHosts: ["localhost", "127.0.0.1", "::1", hostname, ...extraHosts],
+  };
 }
 
 export function loadConfig(env: NodeJS.Dict<string> = process.env): Config {

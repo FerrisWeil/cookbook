@@ -8,7 +8,7 @@ import {
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 
-import type { CookbookApi } from "./api.js";
+import type { CookbookApi } from "./service.js";
 
 const OFFERED_TOOLS = new Set([
   "hello",

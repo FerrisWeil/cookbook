@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { hostHeaderAllowed, originHeaderAllowed } from "../src/host.ts";
+import { hostHeaderAllowed, originHeaderAllowed } from "../src/mcp/host.ts";
 
 const allowed = ["localhost", "127.0.0.1", "cookbook-mcp"];
 
