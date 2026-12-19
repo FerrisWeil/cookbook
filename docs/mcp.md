@@ -1,8 +1,8 @@
 # MCP
 
-Contract for [0003](decisions/0003-mcp-bearer-token.md) and [0021](decisions/0021-mcp-recipe-tools.md). Recipe HTTP is in [api.md](api.md). The recipe model is in [recipes.md](recipes.md). Auth (the token check, the header, and the health body) is in [security-review.md](security-review.md).
+Recipe HTTP is in [api.md](api.md). The recipe model is in [recipes.md](recipes.md). Auth (the token check, the header, and the health body) is in [security-review.md](security-review.md).
 
-MCP calls the API at `API_BASE_URL` with `API_AUTH_TOKEN_MCP`.
+MCP is hosted inside `apps/api` on `:8787` (`MCP_PORT`) and calls the recipe and session domain stores directly in-process via `apps/api/src/mcp/service.ts`.
 
 ## Reach
 

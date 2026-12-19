@@ -1,6 +1,6 @@
 # Supply chain
 
-Current detail for [0014](decisions/0014-supply-chain.md). The checklist rows are in [security-review.md](security-review.md).
+Checklist rows are in [security-review.md](security-review.md).
 
 ## Dependabot
 
@@ -36,7 +36,7 @@ Each ecosystem has two catch-all groups, `patterns: ["*"]`, for `major`, `minor`
 
 - GitHub Actions in `.github/workflows/ci.yml` are full commit SHAs with a trailing version comment. `actions/checkout` sets `persist-credentials: false`. Workflow `permissions` are `contents: read`.
 - Third-party images in the Dockerfiles and the root `docker-compose.yml` are `name:tag@sha256:…` with a specific version tag.
-- Images this repo builds are not digest-pinned. They are not signed ([0024](decisions/0024-production-images-and-operator-deploy.md)). The production pin is a `sha-` tag.
+- Images this repo builds are not digest-pinned and not signed. The production pin is a `sha-` tag.
 - The NAS skeleton still uses floating tags (`postgres:16-alpine`, `tailscale/tailscale:stable`). The production file digest-pins those images. That file is not in the tree.
 
 ## Review

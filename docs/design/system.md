@@ -1,6 +1,6 @@
 # Design system
 
-Detail for [0020](../decisions/0020-kitchen-design-system.md).
+Design system details for `@cookbook/ui`.
 
 `@cookbook/ui` (`packages/ui`) holds semantic tokens, Button, Card, and the read/error message. Screens import that package. The API and MCP do not. This slice uses native `button` and `a`; Radix remains the allowed kit when a primitive is needed.
 

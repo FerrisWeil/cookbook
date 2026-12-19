@@ -1,6 +1,6 @@
 # Chrome
 
-Detail for [0016](../decisions/0016-kitchen-ui.md) and [0020](../decisions/0020-kitchen-design-system.md).
+Chrome and navigation layout details.
 
 The list, the recipe, and settings are the content. There is no left rail, no tall header band, and no bottom bar. The app does not cache the library and does not serve it offline. A meal plan, fullscreen reading, and a Chef panel stay out. The list offers a title search and filters. Saved recipe changes stream as invalidation events; the open list and recipe refetch the active criteria without remounting. Connection health and pending/failed save counts are a quiet status line, not a bar.
 
@@ -22,4 +22,4 @@ A card has one fill, `--bg-elevated`. It is not a second translucent layer. Fiel
 
 The first paint follows the system setting. The selector is on the settings screen only.
 
-How a surface is painted belongs to the UI package ([0020](../decisions/0020-kitchen-design-system.md)).
+How a surface is painted belongs to `@cookbook/ui`.

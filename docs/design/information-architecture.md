@@ -1,6 +1,6 @@
 # Information architecture
 
-Screens for [0016](../decisions/0016-kitchen-ui.md) and [0020](../decisions/0020-kitchen-design-system.md). The list and recipe screens are in the tree. Settings is not.
+The list and recipe screens are in the tree. Settings is not.
 
 Three screens: a list of recipes, one recipe opened to read and cook, and settings. Chrome is [chrome](chrome.md).
 
@@ -64,7 +64,7 @@ Title: Settings. The only choice is Theme. The default is the system setting. Pl
 
 ## Example cards
 
-Titles start with `Example:`. Ids are explicit. The same data can show the list, one recipe, an empty list, a filtered-empty list, and a failed load. That failed load is after the page has loaded. A document that never arrives is the browser error page ([0016](../decisions/0016-kitchen-ui.md)).
+Titles start with `Example:`. Ids are explicit. The same data can show the list, one recipe, an empty list, a filtered-empty list, and a failed load. That failed load is after the page has loaded. A document that never arrives is the browser error page.
 
 | Id | Title | Tags | Rating | Favorite |
 | --- | --- | --- | --- | --- |
@@ -74,4 +74,4 @@ Titles start with `Example:`. Ids are explicit. The same data can show the list,
 
 ## Tags
 
-The data model treats tags as one list ([0019](../decisions/0019-v1-recipe-data-model.md)). The documented API list item is id, title, and facts. The read field list has no tags. Tag chips need tags on the list payload. That is an API gap, not a screen invention.
+The data model treats tags as one list. The documented API list item is id, title, and facts. The read field list has no tags. Tag chips need tags on the list payload. That is an API gap, not a screen invention.

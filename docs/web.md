@@ -1,6 +1,6 @@
 # Web
 
-Current state for [0023](decisions/0023-kitchen-web-implementation.md). Design is [0020](decisions/0020-kitchen-design-system.md). Recipe HTTP is [api.md](api.md). Token comparison is [security-review.md](security-review.md).
+Design tokens and system are in [design/](design/). Recipe HTTP is [api.md](api.md). Token comparison is [security-review.md](security-review.md).
 
 `/` is the recipe list. `/recipes/:id` is one recipe. Settings and `/guide` are not in this slice. `@cookbook/ui` holds the tokens, Button, Card, and read/error copy used by those screens. Controls are native elements styled with the semantic variables. Radix is still the allowed primitive kit; this slice does not install it.
 

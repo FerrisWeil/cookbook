@@ -1,6 +1,6 @@
 # Security review
 
-Checklist for [0013](decisions/0013-security-review.md). Supply-chain pins are [supply-chain.md](supply-chain.md).
+Supply-chain pins are [supply-chain.md](supply-chain.md).
 
 This checklist is contributor process, not an application-catalog requirement. Run this list before a pull request is marked ready. Add a Security section only when a check fails or the diff needs an exception: a new `allowBuilds` entry, an `audit.ignore` GHSA, a moderate advisory CI left green, a secret, a published database port, a workflow permission change, or an Action or image that is not pinned. A clean change leaves the section out. gitleaks and `pnpm audit --audit-level=high` block a clean pull request. There is no second review bot.
 
@@ -14,7 +14,7 @@ This checklist is contributor process, not an application-catalog requirement. R
 ## Secrets and env
 
 - No new secret, token, recipe, or note in git. `.env.example` holds placeholders only.
-- No default password or token in a Compose file. The local MCP token and the two local API caller tokens below are the exception [0007](decisions/0007-public-repo-secrets.md) allows.
+- No default password or token in a Compose file. Local Compose sets `MCP_ALLOW_DEV_TOKEN=1` and `API_ALLOW_DEV_TOKEN=1` for its local dev placeholder tokens only.
 
 ## Auth and tokens
 
@@ -33,7 +33,7 @@ Recipe HTTP:
 
 - Recipe routes (`GET /recipes`, `GET /recipes/:id`, `PUT /recipes`, `PATCH /recipes/:id/facts`) and cooking-session routes (`POST /sessions`, `GET /sessions/active`, `POST /sessions/:id/finish`, `POST /sessions/:id/display`, `POST /sessions/:id/steps/:step/complete`, `POST /sessions/:id/steps/:step/undo`) require a bearer. Liveness (`GET /health`, `GET /health/ready`) does not. MCP session tools require `MCP_AUTH_TOKEN` and then present the MCP caller token to those routes.
 - Two caller tokens, from the environment: `API_AUTH_TOKEN_MCP` (the MCP process presents it) and `API_AUTH_TOKEN_WEB` (the web app's server presents it). The API process holds both. MCP holds only the MCP caller token. The web server holds only the web token and injects it on `/api/recipes`. The browser never receives a token.
-- Each token is required at API boot. Fewer than 16 characters refuses to boot. Placeholders (`replace-me`, `replace-with-a-long-random-token`) are refused. The two caller tokens must differ from each other and from `MCP_AUTH_TOKEN`. Local compose may use `local-dev-api-mcp-token-not-for-nas` and `local-dev-api-web-token-not-for-nas` with `API_ALLOW_DEV_TOKEN=1`, the same exception [0007](decisions/0007-public-repo-secrets.md) allows for MCP. The NAS file does not set that flag.
+- Each token is required at API boot. Fewer than 16 characters refuses to boot. Placeholders (`replace-me`, `replace-with-a-long-random-token`) are refused. The two caller tokens must differ from each other and from `MCP_AUTH_TOKEN`. Local compose may use `local-dev-api-mcp-token-not-for-nas` and `local-dev-api-web-token-not-for-nas` with `API_ALLOW_DEV_TOKEN=1`. The NAS file does not set that flag.
 - Compare with SHA-256 and `timingSafeEqual`. Missing or wrong token: `401` and `WWW-Authenticate: Bearer`. Rejected recipe bodies stay status-only.
 
 Kitchen web proxy:
@@ -63,7 +63,7 @@ Local Compose publishes `3000` (API), `8787` (MCP), and `8080` (web). It does no
 
 ## Postgres
 
-The local Compose file applies this. The NAS skeleton still connects the API as the superuser `cookbook` on one shared network, with `POSTGRES_PASSWORD`. That file changes when `docker-compose.unraid.yml` is added ([0015](decisions/0015-production.md)).
+The local Compose file applies this. The NAS skeleton still connects the API as the superuser `cookbook` on one shared network, with `POSTGRES_PASSWORD`.
 
 ### Passwords
 

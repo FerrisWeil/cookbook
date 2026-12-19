@@ -1,6 +1,6 @@
 # Unraid production
 
-Current state for [0015](decisions/0015-production.md) and [0024](decisions/0024-production-images-and-operator-deploy.md). Database roles are in [security-review.md](security-review.md). Caller tokens are in [security-review.md](security-review.md) and [api.md](api.md).
+Database roles are in [security-review.md](security-review.md). Caller tokens are in [security-review.md](security-review.md) and [api.md](api.md).
 
 The accepted production file is not in the tree. The file that is in the tree is `deploy/nas/docker-compose.yml`. It builds on the NAS, publishes no host ports, uses one superuser password, advertises `tag:cookbook-web`, and mounts a Tailscale Serve config. In that skeleton, nginx listens on `127.0.0.1:80` and MCP binds `127.0.0.1`. The target below replaces that skeleton. When the production file is added, delete the skeleton so only one NAS Compose file remains.
 
@@ -103,7 +103,7 @@ Two auth keys, reusable, not ephemeral, and pre-authorized if the tailnet requir
 
 Health on the tailnet: `http://cookbook/` and `http://cookbook-mcp:8787/health`. MCP calls still need the bearer token.
 
-`http://cookbook/` is not a secure context. Serve stays off ([0024](decisions/0024-production-images-and-operator-deploy.md)). The installable app does not install from that URL.
+`http://cookbook/` is not a secure context. Serve stays off. The installable app does not install from that URL.
 
 ## Data and backups
 

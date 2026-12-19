@@ -1,6 +1,6 @@
 # UI demos
 
-Detail for [0020](../decisions/0020-kitchen-design-system.md).
+Demo setup and verification details.
 
 The designer reviews each UI pull request by running the app locally. Not a CI screenshot job. Not a per-pull-request preview. Not a Figma file. Desktop and phone captures still attach to the pull request.
 

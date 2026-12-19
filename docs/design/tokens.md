@@ -1,6 +1,6 @@
 # Tokens, accessibility, breakpoints, iPhone
 
-Values for [0016](../decisions/0016-kitchen-ui.md) and [0020](../decisions/0020-kitchen-design-system.md). Tokens live in `@cookbook/ui`. A unit test checks the WCAG 2.2 AA floors for those pairs.
+Tokens live in `@cookbook/ui`. A unit test checks the WCAG 2.2 AA floors for those pairs.
 
 Contrast ratios below are WCAG 2.x relative luminance, computed for these hex pairs, not measured off a screenshot.
 
@@ -111,7 +111,7 @@ The default CSS is the phone. There is one min-width query.
 
 | Name | Query | Layout |
 | --- | --- | --- |
-| phone | default | One column. Floating actions ([0016](../decisions/0016-kitchen-ui.md)), not a bottom bar. |
+| phone | default | One column. Floating actions, not a bottom bar. |
 | wide | `min-width: 48rem` | Same chrome, wider content. The list is a card grid. Recipe measure caps near `65ch`. On the recipe, ingredients and steps sit side by side. |
 
 No tablet layout and no compact density. A desktop browser window narrower than 48rem gets the phone layout, which is the right fallback.
@@ -121,7 +121,7 @@ No tablet layout and no compact density. A desktop browser window narrower than 
 The page rules a home-screen install needs. No service worker. Icon artwork and home-screen icons are pending.
 
 * Viewport meta: `width=device-width, initial-scale=1, viewport-fit=cover`. Do not add `maximum-scale=1` or `user-scalable=no`.
-* Shell padding includes `env(safe-area-inset-top)`, `right`, `bottom`, and `left`. Floating controls sit inside that padding, above the home indicator. There is no bottom bar ([0016](../decisions/0016-kitchen-ui.md)).
+* Shell padding includes `env(safe-area-inset-top)`, `right`, `bottom`, and `left`. Floating controls sit inside that padding, above the home indicator. There is no bottom bar.
 * The shell uses `min-height: 100dvh`, not `100vh`, so Safari's toolbars do not cover the page.
 * `apple-mobile-web-app-status-bar-style` is `default`. The OS keeps status-bar contrast. Safe-area padding is still applied so a later style change does not slide the title under the clock.
 * `theme-color` is updated to `--bg` of the active theme (light `#f5f9fc`, dark `#0b1a2c`). The manifest `background_color` and `theme_color` stay the light pair for the install splash. iOS does not reliably read a dark `theme_color` from the manifest.

@@ -1,6 +1,6 @@
 # Buttons
 
-Detail for [0020](../decisions/0020-kitchen-design-system.md). Hit size and the focus ring are [tokens](tokens.md). Motion is the duration and easing tokens.
+Hit size and the focus ring are [tokens](tokens.md). Motion is the duration and easing tokens.
 
 Button lives in `@cookbook/ui`. Favorite, rating, and filter chips are not in this slice. The Back control is the label only; icon artwork is pending.
 
