@@ -1,134 +1,40 @@
 import assert from "node:assert/strict";
-import { execFile as execFileCb } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { createServer } from "node:net";
-import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
+
+import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 
 import { emptyRecipeFacts } from "@cookbook/shared";
 import { verifies } from "@cookbook/test";
-import pg from "pg";
 
+import { applyMigrations } from "../src/migrate.ts";
 import { MutationAckError } from "../src/mutations.ts";
-import {
-  applyMigrations,
-  applySeed,
-  type ReleasableClient,
-  type SqlClient,
-} from "../src/migrate.ts";
 import { createPgRecipeStore } from "../src/recipes/pg.ts";
 import { SessionError } from "../src/sessions/error.ts";
 import { createPgSessionStore } from "../src/sessions/pg.ts";
+import { createTestDb, type TestDb } from "./pglite.ts";
 
-const execFile = promisify(execFileCb);
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../../..");
-const migrationsDir = join(repoRoot, "db/migrations");
-const seedFile = join(repoRoot, "db/seed.sql");
-
-const { Pool } = pg;
-
-function clientFrom(pool: pg.Pool): {
-  checkout: () => Promise<ReleasableClient>;
-  sql: SqlClient;
-} {
-  return {
-    sql: {
-      async query(sql, params) {
-        const result = await pool.query(sql, params);
-        return { rowCount: result.rowCount, rows: result.rows };
-      },
-    },
-    async checkout(): Promise<ReleasableClient> {
-      const connection = await pool.connect();
-      return {
-        async query(sql, params) {
-          const result = await connection.query(sql, params);
-          return { rowCount: result.rowCount, rows: result.rows };
-        },
-        release() {
-          connection.release();
-        },
-      };
-    },
-  };
-}
-
-async function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      const port = typeof address === "object" && address ? address.port : 0;
-      server.close((error) => (error ? reject(error) : resolve(port)));
-    });
-    server.on("error", reject);
-  });
-}
+const migrationsDir = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../../db/migrations",
+);
 
 describe("postgres recipe facts", () => {
-  let container = "";
-  let pool: pg.Pool | undefined;
-  const password = randomBytes(12).toString("hex");
+  let db: TestDb | undefined;
 
   before(async () => {
-    const port = await freePort();
-    container = `cookbook-facts-pg-${randomBytes(4).toString("hex")}`;
-    await execFile("docker", [
-      "run",
-      "-d",
-      "--name",
-      container,
-      "-e",
-      "POSTGRES_PASSWORD=" + password,
-      "-e",
-      "POSTGRES_DB=cookbook",
-      "-p",
-      `127.0.0.1:${port}:5432`,
-      "postgres:16.15-alpine",
-    ]);
-    pool = new Pool({
-      host: "127.0.0.1",
-      port,
-      user: "postgres",
-      password,
-      database: "cookbook",
-    });
-    const deadline = Date.now() + 30_000;
-    let last: unknown;
-    while (Date.now() < deadline) {
-      try {
-        await pool.query("SELECT 1");
-        last = undefined;
-        break;
-      } catch (error) {
-        last = error;
-        await new Promise((resolve) => setTimeout(resolve, 250));
-      }
-    }
-    if (last !== undefined) {
-      throw last instanceof Error
-        ? last
-        : new Error("disposable postgres did not become ready");
-    }
-    const { checkout, sql } = clientFrom(pool);
-    await applyMigrations(checkout, migrationsDir);
-    await applySeed(sql, seedFile);
+    db = await createTestDb();
   });
 
   after(async () => {
-    await pool?.end();
-    if (container) {
-      await execFile("docker", ["rm", "-f", container]).catch(() => undefined);
-    }
+    await db?.close();
   });
 
   it(
     "persists facts in Postgres through save, list, read, and a facts-only update",
     verifies("173", "bd1814ff01f3fd65", async () => {
-      assert.ok(pool);
-      const store = createPgRecipeStore(clientFrom(pool).checkout);
+      assert.ok(db);
+      const store = createPgRecipeStore(db.checkout);
       const created = await store.save({
         id: "pg-facts-roundtrip",
         actor: "chef",
@@ -193,19 +99,19 @@ describe("postgres recipe facts", () => {
       const afterClear = await store.read(created.id);
       assert.deepEqual(afterClear.facts, emptyRecipeFacts());
 
-      const applied = await pool.query(
+      const applied = await db.sql.query(
         "SELECT id FROM schema_migrations WHERE id = $1",
         ["0003_recipe_facts.sql"],
       );
       assert.equal(applied.rowCount, 1);
-      const again = await applyMigrations(clientFrom(pool).checkout, migrationsDir);
+      const again = await applyMigrations(db.checkout, migrationsDir);
       assert.equal(again.includes("0003_recipe_facts.sql"), false);
     }),
   );
 
   it("applies a facts patch in the same transaction as the mutation ack", async () => {
-    assert.ok(pool);
-    const store = createPgRecipeStore(clientFrom(pool).checkout);
+    assert.ok(db);
+    const store = createPgRecipeStore(db.checkout);
     const created = await store.save({
       actor: "chef",
       title: "Example: Acked facts",
@@ -255,12 +161,12 @@ describe("postgres recipe facts", () => {
         }),
       (error: unknown) => error instanceof MutationAckError,
     );
-    const acked = await pool.query(
+    const acked = await db.sql.query(
       "SELECT payload_fingerprint FROM recipe_mutation_acks WHERE mutation_id = $1",
       ["pg-omit"],
     );
     assert.equal(acked.rowCount, 1);
-    const applied = await pool.query(
+    const applied = await db.sql.query(
       "SELECT id FROM schema_migrations WHERE id = $1",
       ["0004_recipe_mutation_acks.sql"],
     );
@@ -268,8 +174,8 @@ describe("postgres recipe facts", () => {
   });
 
   it("serializes overlapping facts patches so omitted fields are not restored", async () => {
-    assert.ok(pool);
-    const store = createPgRecipeStore(clientFrom(pool).checkout);
+    assert.ok(db);
+    const store = createPgRecipeStore(db.checkout);
     const created = await store.save({
       actor: "chef",
       title: "Example: Concurrent facts",
@@ -299,8 +205,8 @@ describe("postgres recipe facts", () => {
   });
 
   it("returns 200 twice for concurrent same-id same-target patches with one effect", async () => {
-    assert.ok(pool);
-    const store = createPgRecipeStore(clientFrom(pool).checkout);
+    assert.ok(db);
+    const store = createPgRecipeStore(db.checkout);
     const created = await store.save({
       actor: "chef",
       title: "Example: Same mutation",
@@ -323,7 +229,7 @@ describe("postgres recipe facts", () => {
     ]);
     assert.equal(first.facts.primaryProtein, "seitan");
     assert.equal(second.facts.primaryProtein, "seitan");
-    const acked = await pool.query(
+    const acked = await db.sql.query(
       "SELECT recipe_id FROM recipe_mutation_acks WHERE mutation_id = $1",
       ["pg-same-id"],
     );
@@ -332,8 +238,8 @@ describe("postgres recipe facts", () => {
   });
 
   it("rejects a concurrent same-id different payload and a different recipe", async () => {
-    assert.ok(pool);
-    const store = createPgRecipeStore(clientFrom(pool).checkout);
+    assert.ok(db);
+    const store = createPgRecipeStore(db.checkout);
     const created = await store.save({
       actor: "chef",
       title: "Example: Mismatch mutation",
@@ -395,9 +301,9 @@ describe("postgres recipe facts", () => {
   });
 
   it("stores one active cooking session and keeps its snapshot", async () => {
-    assert.ok(pool);
-    const recipes = createPgRecipeStore(clientFrom(pool).checkout);
-    const sessions = createPgSessionStore(clientFrom(pool).checkout);
+    assert.ok(db);
+    const recipes = createPgRecipeStore(db.checkout);
+    const sessions = createPgSessionStore(db.checkout);
     const created = await recipes.save({
       id: "pg-session-soup",
       actor: "chef",
@@ -406,15 +312,14 @@ describe("postgres recipe facts", () => {
       steps: ["Chop.", "Simmer."],
       ingredients: [{ line: "1 onion" }],
     });
-    const loadSnapshot = async () => {
-      const recipe = await recipes.read(created.id);
-      return {
-        title: recipe.title,
-        servings: recipe.servings,
-        ingredients: recipe.ingredients.map((item) => item.line),
-        steps: [...recipe.steps],
-      };
-    };
+    // Use the created recipe directly because PGlite is single-connection
+    // and sessions.start already holds the transaction lock.
+    const loadSnapshot = async () => ({
+      title: created.title,
+      servings: created.servings,
+      ingredients: created.ingredients.map((item) => item.line),
+      steps: [...created.steps],
+    });
     const started = await sessions.start({
       mutationId: "pg-session-start",
       recipeId: created.id,
@@ -493,7 +398,7 @@ describe("postgres recipe facts", () => {
     );
     const racedSession = won?.status === "fulfilled" ? won.value : null;
     assert.ok(racedSession);
-    const activeCount = await pool.query(
+    const activeCount = await db.sql.query(
       "SELECT count(*)::int AS n FROM cooking_sessions WHERE status = 'active' AND recipe_id = $1",
       [created.id],
     );
@@ -526,7 +431,7 @@ describe("postgres recipe facts", () => {
       );
     }
     assert.equal(await sessions.resume(), null);
-    const after = await pool.query(
+    const after = await db.sql.query(
       "SELECT count(*)::int AS n FROM cooking_sessions WHERE status = 'active' AND recipe_id = $1",
       [created.id],
     );

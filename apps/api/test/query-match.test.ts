@@ -1,25 +1,13 @@
 import assert from "node:assert/strict";
-import { execFile as execFileCb } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { createServer } from "node:net";
-import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 
 import { RECOMMENDED_PROTEINS } from "@cookbook/shared";
 import { verifies } from "@cookbook/test";
-import pg from "pg";
 
-import {
-  applyMigrations,
-  applySeed,
-  type ReleasableClient,
-  type SqlClient,
-} from "../src/migrate.ts";
 import { createMemoryRecipeStore } from "../src/recipes/memory.ts";
 import { createPgRecipeStore } from "../src/recipes/pg.ts";
 import type { RecipeStore } from "../src/recipes/types.ts";
+import { createTestDb, type TestDb } from "./pglite.ts";
 import {
   CATEGORY_NESTED_QUERY,
   FULL_LIBRARY_ORDER,
@@ -34,112 +22,22 @@ import {
   seedQueryLibrary,
 } from "./query-fixtures.ts";
 
-const execFile = promisify(execFileCb);
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../../..");
-const migrationsDir = join(repoRoot, "db/migrations");
-const seedFile = join(repoRoot, "db/seed.sql");
-const { Pool } = pg;
-
-function clientFrom(pool: pg.Pool): {
-  checkout: () => Promise<ReleasableClient>;
-  sql: SqlClient;
-} {
-  return {
-    sql: {
-      async query(sql, params) {
-        const result = await pool.query(sql, params);
-        return { rowCount: result.rowCount, rows: result.rows };
-      },
-    },
-    async checkout(): Promise<ReleasableClient> {
-      const connection = await pool.connect();
-      return {
-        async query(sql, params) {
-          const result = await connection.query(sql, params);
-          return { rowCount: result.rowCount, rows: result.rows };
-        },
-        release() {
-          connection.release();
-        },
-      };
-    },
-  };
-}
-
-async function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      const port = typeof address === "object" && address ? address.port : 0;
-      server.close((error) => (error ? reject(error) : resolve(port)));
-    });
-    server.on("error", reject);
-  });
-}
-
 describe("library query matching", () => {
-  let container = "";
-  let pool: pg.Pool | undefined;
+  let db: TestDb | undefined;
   let memory: RecipeStore;
   let postgres: RecipeStore;
-  const password = randomBytes(12).toString("hex");
 
   before(async () => {
     memory = createMemoryRecipeStore();
     await seedQueryLibrary(memory);
 
-    const port = await freePort();
-    container = `cookbook-query-pg-${randomBytes(4).toString("hex")}`;
-    await execFile("docker", [
-      "run",
-      "-d",
-      "--name",
-      container,
-      "-e",
-      "POSTGRES_PASSWORD=" + password,
-      "-e",
-      "POSTGRES_DB=cookbook",
-      "-p",
-      `127.0.0.1:${port}:5432`,
-      "postgres:16.15-alpine",
-    ]);
-    pool = new Pool({
-      host: "127.0.0.1",
-      port,
-      user: "postgres",
-      password,
-      database: "cookbook",
-    });
-    const deadline = Date.now() + 30_000;
-    let last: unknown;
-    while (Date.now() < deadline) {
-      try {
-        await pool.query("SELECT 1");
-        last = undefined;
-        break;
-      } catch (error) {
-        last = error;
-        await new Promise((resolve) => setTimeout(resolve, 250));
-      }
-    }
-    if (last !== undefined) {
-      throw last instanceof Error
-        ? last
-        : new Error("disposable postgres did not become ready");
-    }
-    const { checkout, sql } = clientFrom(pool);
-    await applyMigrations(checkout, migrationsDir);
-    await applySeed(sql, seedFile);
-    postgres = createPgRecipeStore(checkout);
+    db = await createTestDb();
+    postgres = createPgRecipeStore(db.checkout);
     await seedQueryLibrary(postgres);
   });
 
   after(async () => {
-    await pool?.end();
-    if (container) {
-      await execFile("docker", ["rm", "-f", container]).catch(() => undefined);
-    }
+    await db?.close();
   });
 
   async function onBoth(
