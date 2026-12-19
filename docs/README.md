@@ -1,23 +1,12 @@
 # Docs
 
-Existing decisions are in [decisions/](decisions/). Do not add new ADR files. New durable rationale goes in the living doc for that topic. How we work is [CONTRIBUTING.md](../CONTRIBUTING.md).
+Living topic docs reflecting current state on `master`. Area-specific details live in each package's `README.md`.
 
-Current state:
-
-| Topic | Doc |
-| --- | --- |
-| Security checklist, database roles, MCP and API auth | [security-review.md](security-review.md) |
-| MCP tools and how they reach recipes | [mcp.md](mcp.md) |
-| Household API recipe routes and caller tokens | [api.md](api.md) |
-| Recipe tables and domain rules | [recipes.md](recipes.md) |
-| Kitchen web rendering, proxy, theme, install | [web.md](web.md) |
-| Dependency updates and pins | [supply-chain.md](supply-chain.md) |
-| Unraid production | [unraid-production.md](unraid-production.md) |
-| Parallel agents | [parallel-agents.md](parallel-agents.md) |
-| Kitchen UI values and screens | [design/](design/) |
-| Requirements | [requirements/requirements.yaml](requirements/requirements.yaml) |
-| Agent skills | [agent-skills.md](agent-skills.md) |
-
-Requirements YAML catalogs portable application behavior. It is not acceptance. Hosting stays in the Unraid doc.
-
-The production Compose file is not in the tree. The skeleton is [deploy/nas/docker-compose.yml](../deploy/nas/docker-compose.yml). Settings, `/guide`, and the sequence check are not in the tree.
+- [api.md](api.md) — HTTP API, recipes, cooking sessions, events
+- [mcp.md](mcp.md) — MCP tools, auth, host allowlist
+- [recipes.md](recipes.md) — recipe data model, facts, search/filters
+- [web.md](web.md) — PWA structure, navigation, Playwright tests
+- [design/](design/) — UI tokens, layout, and motion specs
+- [security-review.md](security-review.md) — security checklist and Postgres roles
+- [supply-chain.md](supply-chain.md) — dependency and build-script rules
+- [unraid-production.md](unraid-production.md) — Unraid NAS deployment, Tailscale, backups

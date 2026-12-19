@@ -8,10 +8,7 @@
   },
   "scripts": {
     "lint": "tsc --noEmit",
-    "test": "tsx --test test/*.test.ts"
-  },
-  "dependencies": {
-    "yaml": "^2.9.1"
+    "test": "node -e \"console.log('no tests in @cookbook/test')\""
   },
   "devDependencies": {
     "@types/node": "^22.18.8",

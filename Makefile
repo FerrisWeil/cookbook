@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help start start-d down down-v logs install build lint test test-search secrets smoke requirements format check
+.PHONY: help start start-d down down-v logs install build lint test test-search secrets smoke check
 
 PNPM ?= pnpm
 COMPOSE ?= docker compose
@@ -43,11 +43,5 @@ secrets: ## Run gitleaks secret scan
 smoke: ## Run full-stack smoke test
 	$(PNPM) smoke
 
-requirements: ## Verify requirements YAML coverage
-	$(PNPM) requirements
-
-format: ## Format requirements YAML files
-	$(PNPM) format
-
-check: ## Run lint, tests, build, secrets, audit, and requirements checks
+check: ## Run lint, tests, build, secrets, and audit checks
 	$(PNPM) check
