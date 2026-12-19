@@ -29,16 +29,31 @@ cleanup() {
 }
 trap cleanup INT TERM EXIT
 
+PNPM="${PNPM:-corepack pnpm}"
+pnpm_version="$($PNPM --version)"
+case "$pnpm_version" in
+  12.*) ;;
+  *)
+    echo "Expected pnpm 12.x (got ${pnpm_version}). Run 'corepack enable' or 'make dev'." >&2
+    exit 1
+    ;;
+esac
+
+if [[ ! -e apps/web/node_modules/vite/bin/vite.js ]]; then
+  echo "Dependencies look out of date — running make install..."
+  $PNPM install --frozen-lockfile
+fi
+
 echo "Building @cookbook/shared..."
-pnpm --filter @cookbook/shared build
+$PNPM --filter @cookbook/shared build
 
 if [[ -n "${DATABASE_URL:-}" && -n "${MIGRATOR_DATABASE_URL:-}" ]]; then
   echo "Starting @cookbook/api (Postgres) and @cookbook/web (Vite HMR)..."
-  pnpm --filter @cookbook/api exec tsx watch src/index.ts &
+  $PNPM --filter @cookbook/api exec tsx watch src/index.ts &
 else
   echo "Starting @cookbook/api (local PGlite at data/pglite/) and @cookbook/web (Vite HMR)..."
-  pnpm --filter @cookbook/api exec tsx watch src/dev-entry.ts &
+  $PNPM --filter @cookbook/api exec tsx watch src/dev-entry.ts &
 fi
 
-pnpm --filter @cookbook/web dev &
+$PNPM --filter @cookbook/web dev &
 wait
