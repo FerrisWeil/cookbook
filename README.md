@@ -1,4 +1,6 @@
-# Cookbook
+# Cookbook (Deprecated / Archived)
+
+> **This repository is archived and read-only.** Active development has moved into the author's private monorepo alongside the shared UI design system. No further updates will be published here.
 
 Self-hosted family recipe app for home use over Tailscale. Public portfolio repository — recipes, personal notes, and secrets stay off git and live on the Unraid NAS.
 
